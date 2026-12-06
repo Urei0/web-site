@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ひとこと投稿</title>
+  <style>
+    body { font-family: sans-serif; max-width: 540px; margin: 24px auto; padding: 0 16px; }
+    textarea { width: 100%; height: 90px; box-sizing: border-box; font-size: 16px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .post { border-bottom: 1px solid #ddd; padding: 12px 0; }
+    .time { color: #666; font-size: 12px; }
+    .text { white-space: pre-wrap; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h1>ひとこと投稿</h1>
+  <textarea id="text" maxlength="140" placeholder="140文字以内で入力..."></textarea>
+  <div class="row">
+    <span id="count">0 / 140</span>
+    <button id="send">投稿する</button>
+  </div>
+  <hr />
+  <div id="list"></div>
+
+  <script>
+    // 公開時はここを自宅PCの公開URL（例: https://xxxx.trycloudflare.com）に書き換える
+    const API_URL = "http://localhost:5000";
+
+    const textEl = document.getElementById("text");
+    const countEl = document.getElementById("count");
+    const sendEl = document.getElementById("send");
+    const listEl = document.getElementById("list");
+
+    textEl.addEventListener("input", () => {
+      countEl.textContent = `${textEl.value.length} / 140`;
+    });
+
+    async function loadPosts() {
+      const res = await fetch(`${API_URL}/posts`);
+      const posts = await res.json();
+      listEl.innerHTML = "";
+      for (const p of posts) {
+        const item = document.createElement("div");
+        item.className = "post";
+
+        const time = document.createElement("div");
+        time.className = "time";
+        time.textContent = `#${p.id} (${p.created_at})`;
+
+        const body = document.createElement("div");
+        body.className = "text";
+        body.textContent = p.text;
+
+        item.append(time, body);
+        listEl.appendChild(item);
+      }
+    }
+
+    sendEl.addEventListener("click", async () => {
+      const text = textEl.value.trim();
+      if (!text) return;
+
+      sendEl.disabled = true;
+      const res = await fetch(`${API_URL}/posts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+
+      if (res.ok) {
+        textEl.value = "";
+        countEl.textContent = "0 / 140";
+        await loadPosts();
+      } else {
+        const err = await res.json();
+        alert(err.error || "エラーが発生しました");
+      }
+      sendEl.disabled = false;
+    });
+
+    loadPosts();
+  </script>
+</body>
+</html>
